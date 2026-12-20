@@ -39,6 +39,14 @@ Unter **Profil → Automatische tägliche Sicherung** kannst du einen Ordner wä
 
 [Funktionsbeschreibung](docs/feature-issues.md) · [KI-Nutzung und Originalanfragen](docs/AI_USAGE.md) · [Debug-APK-Veröffentlichungen des Forks](https://github.com/amanfucci/macrobandit/releases)
 
+## Tagebuch und Gewichtsverlauf
+
+Du kannst mehrere Messungen pro Tag mit Uhrzeit speichern. Der Verlauf zeigt die einzelnen Werte und den Tagesdurchschnitt. Das Diagramm und der Trend verwenden Tagesdurchschnitte.
+
+Beim Eintragen oder Bearbeiten von Mahlzeiten kannst du die Uhrzeit wählen. Bei neu eingetragenen Vorlagen lassen sich die Mengen aller Zutaten einzeln bearbeiten. Ältere Einträge behalten ihre bisherige Gesamtmenge als bearbeitbaren Wert. Kohlenhydrate und Ballaststoffe werden getrennt berechnet.
+
+JSON-Sicherungen enthalten die Uhrzeiten und erfassten Zutaten. Ältere Sicherungen lassen sich weiterhin importieren. CSV-Exporte enthalten die erfassten Uhrzeiten.
+
 ## Download
 
 Signierte APKs gibt es auf der [Release-Seite](https://github.com/CrashBandit82/macrobandit/releases)

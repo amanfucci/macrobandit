@@ -468,7 +468,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get weightRangeAll => 'All';
 
   @override
-  String get weightChartMin => 'At least 2 entries for the chart';
+  String get weightChartMin => 'Log weight on at least two days to see the chart';
 
   @override
   String get weightEntries => 'Entries';
@@ -718,4 +718,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get refreshBackupStatus => 'Refresh status';
+
+  @override
+  String get entryTime => 'Time';
+
+  @override
+  String get timeNotRecorded => 'Time not recorded';
+
+  @override
+  String get loggedIngredients => 'Logged ingredients';
+
+  @override
+  String dailyWeightAverage(String weight) {
+    return 'Daily average: $weight kg';
+  }
 }

@@ -132,37 +132,17 @@ class _NutritionTabState extends State<NutritionTab> with WidgetsBindingObserver
   }
 
   Future<void> _editLog(LogEntry log) async {
-    final t = context.t;
-    final text = await showDialog<String>(
-      context: context,
-      builder: (_) => PromptDialog(
-        title: t.editAmountTitle,
-        label: t.amountGrams,
-        initial: fmtNum(context, log.grams),
-        numeric: true,
-        suffix: 'g',
-        header: Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(log.foodName, style: context.tt.titleSmall),
-              const SizedBox(height: 4),
-              Text(t.currentAmount(fmtNum(context, log.grams), log.kcal.round()), style: context.tt.bodySmall),
-            ],
-          ),
-        ),
-      ),
-    );
-    final grams = text == null ? null : parseNum(text);
-    if (grams == null || grams <= 0 || !mounted) return;
     try {
-      await context.api.updateLogAmount(log.id, grams);
-      if (mounted) showMsg(context, t.itemUpdated(log.foodName));
+      final ingredients = await context.api.loggedIngredients(log.id);
+      if (!mounted) return;
+      final saved = await showSheet<bool>(context, (_) => _EditMealSheet(log: log, ingredients: ingredients));
+      if (mounted && saved == true) {
+        showMsg(context, context.t.itemUpdated(log.foodName));
+        _changed();
+      }
     } on Object catch (e) {
       if (mounted) showError(context, e);
     }
-    _changed();
   }
 
   Future<void> _deleteLog(LogEntry log) async {
@@ -506,6 +486,101 @@ class _MacroGrid extends StatelessWidget {
   }
 }
 
+class _EditMealSheet extends StatefulWidget {
+  const _EditMealSheet({required this.log, required this.ingredients});
+
+  final LogEntry log;
+  final List<LoggedIngredient> ingredients;
+
+  @override
+  State<_EditMealSheet> createState() => _EditMealSheetState();
+}
+
+class _EditMealSheetState extends State<_EditMealSheet> {
+  final _form = GlobalKey<FormState>();
+  late final _controllers = [
+    if (widget.ingredients.isEmpty) TextEditingController(text: widget.log.grams.toString()),
+    for (final item in widget.ingredients) TextEditingController(text: item.grams.toString()),
+  ];
+  late int? _minute = widget.log.minute;
+  var _saving = false;
+
+  @override
+  void dispose() {
+    for (final controller in _controllers) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_saving || !_form.currentState!.validate()) return;
+    final amounts = [for (final controller in _controllers) parseNum(controller.text)!];
+    final ingredients = widget.ingredients;
+    final log = widget.log;
+    setState(() => _saving = true);
+    try {
+      await context.api.updateLog(
+        log.id,
+        minute: _minute == log.minute ? null : _minute,
+        grams: ingredients.isEmpty && amounts.single != log.grams ? amounts.single : null,
+        ingredientGrams: ingredients.indexed.any((row) => row.$2.grams != amounts[row.$1])
+            ? {for (final (i, item) in ingredients.indexed) item.id: amounts[i]}
+            : null,
+      );
+      if (mounted) Navigator.pop(context, true);
+    } on Object catch (e) {
+      if (mounted) {
+        showError(context, e);
+        setState(() => _saving = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final ingredients = widget.ingredients;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      child: Form(
+        key: _form,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(widget.log.foodName, style: context.tt.titleLarge),
+            ClockTimeField(minute: _minute, onChanged: _saving ? null : (minute) => setState(() => _minute = minute)),
+            if (ingredients.isNotEmpty) Text(t.loggedIngredients, style: context.tt.titleSmall),
+            for (final (i, controller) in _controllers.indexed)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: TextFormField(
+                  controller: controller,
+                  enabled: !_saving,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                    labelText: ingredients.isEmpty ? t.amountGrams : ingredients[i].name,
+                    suffixText: 'g',
+                  ),
+                  validator: (value) {
+                    final grams = parseNum(value ?? '');
+                    return grams != null &&
+                            grams.isFinite &&
+                            (grams > 0 || (ingredients.isEmpty && grams == widget.log.grams))
+                        ? null
+                        : t.invalidNumber;
+                  },
+                ),
+              ),
+            const SizedBox(height: 16),
+            GradientButton(label: t.save, busy: _saving, onPressed: _save),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _LogTile extends StatelessWidget {
   const _LogTile({required this.log, this.onEdit, this.onDelete});
 
@@ -554,6 +629,7 @@ class _LogTile extends StatelessWidget {
                 Wrap(
                   spacing: 12,
                   children: [
+                    Text(log.minute == null ? t.timeNotRecorded : formatClockMinute(context, log.minute!)),
                     Text(
                       '${fmtNum(context, log.grams)} g',
                       style: small.copyWith(color: c.carbsText, fontWeight: FontWeight.w600),

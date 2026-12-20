@@ -911,7 +911,7 @@ abstract class AppLocalizations {
   /// No description provided for @weightChartMin.
   ///
   /// In de, this message translates to:
-  /// **'Mindestens 2 Einträge für den Verlauf'**
+  /// **'Messwerte von mindestens zwei Tagen für das Diagramm'**
   String get weightChartMin;
 
   /// No description provided for @weightEntries.
@@ -1375,6 +1375,30 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Status aktualisieren'**
   String get refreshBackupStatus;
+
+  /// No description provided for @entryTime.
+  ///
+  /// In de, this message translates to:
+  /// **'Uhrzeit'**
+  String get entryTime;
+
+  /// No description provided for @timeNotRecorded.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Uhrzeit erfasst'**
+  String get timeNotRecorded;
+
+  /// No description provided for @loggedIngredients.
+  ///
+  /// In de, this message translates to:
+  /// **'Erfasste Zutaten'**
+  String get loggedIngredients;
+
+  /// No description provided for @dailyWeightAverage.
+  ///
+  /// In de, this message translates to:
+  /// **'Tagesdurchschnitt: {weight} kg'**
+  String dailyWeightAverage(String weight);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -115,6 +115,7 @@ class LogEntry {
     required this.id,
     required this.foodId,
     required this.foodName,
+    this.minute,
     required this.grams,
     required this.kcal,
     required this.protein,
@@ -128,6 +129,7 @@ class LogEntry {
   /// null for template entries and for foods deleted later.
   final int? foodId;
   final String foodName;
+  final int? minute;
   final double grams, kcal, protein, carbs, fat, fiber;
 }
 
@@ -213,12 +215,29 @@ class MealTemplate {
   final double totalKcal;
 }
 
+class LoggedIngredient {
+  const LoggedIngredient(this.id, this.name, this.grams);
+
+  final int id;
+  final String name;
+  final double grams;
+}
+
 class WeightEntry {
-  WeightEntry(this.id, this.kg, this.date);
+  const WeightEntry(this.id, this.kg, this.date, this.minute);
 
   final int id;
   final double kg;
   final DateTime date;
+  final int? minute;
+}
+
+class DailyWeight {
+  const DailyWeight(this.date, this.kg, this.entries);
+
+  final DateTime date;
+  final double kg;
+  final List<WeightEntry> entries;
 }
 
 /// Remembered inputs of the TDEE calculator; null = not entered yet.
@@ -232,11 +251,12 @@ class TdeeInputs {
 }
 
 class WeightHistory {
-  WeightHistory({required this.entries, this.latest, this.start, this.trend});
+  WeightHistory({required this.entries, required this.days, this.latest, this.start, this.trend});
 
   final List<WeightEntry> entries;
+  final List<DailyWeight> days;
   final double? latest, start;
 
-  /// Difference to the last entry older than 7 days.
+  /// Difference between the recent daily mean and the last daily mean older than 7 days.
   final double? trend;
 }

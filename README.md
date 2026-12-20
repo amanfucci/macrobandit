@@ -28,7 +28,8 @@
 - **Two-way macro goals** – calculate calories and percentages from grams, or grams from calories and percentages
 - **Daily & monthly macro calorie shares** – see protein, available carbs, fat and fibre alongside grams
 - **Weekly & monthly statistics** – totals, averages, goal achievement
-- **Weight tracker** with history and 7-day trend
+- **Weight tracker** with timed weigh-ins, daily averages and a 7-day trend
+- **Timed diary** with editable meal times, portions and individual template ingredients
 - **TDEE calculator** (Mifflin-St Jeor) – take the result as your calorie goal
 - **Backup & restore** as a JSON file, CSV export, and optional daily backups to a chosen folder
 - German & English, light & dark theme
@@ -40,6 +41,14 @@ The Goals editor uses 4 kcal/g for protein and available carbs, 9 for fat and 2 
 In **Profile → Automatic daily backup**, pick a folder and turn on daily backups. Android schedules them in the background when possible. The files use the same JSON format as manual backups. Choose a folder you trust for your diary data.
 
 See [feature specifications](docs/feature-issues.md) and [AI usage and original human prompts](docs/AI_USAGE.md).
+
+## Diary and weight history
+
+Log more than one weigh-in per day. The history shows each reading and its local time. The chart and trend use daily averages. Existing readings with no recorded time stay date-only.
+
+Use the time picker when adding food or applying a template, or tap Edit in the diary to change a meal's time and grams. Each newly logged template meal keeps its own ingredient amounts and nutrition. When you change one ingredient, the app recalculates calories, protein, available carbs, fat and fibre from that saved ingredient data. Older template meals retain total-grams editing.
+
+JSON backups preserve times and logged ingredients, and the app still imports earlier backups. CSV exports include recorded times.
 
 ## Download
 

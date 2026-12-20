@@ -159,13 +159,115 @@ void main() {
     expect(await api.templates(), isEmpty);
   });
 
-  test('weight: one value per day, history', () async {
-    await api.logWeight(80.5);
-    await api.logWeight(80.1);
+  test('weight: keep each reading, including duplicates in the same minute', () async {
+    await api.logWeight(80.5, minute: 480);
+    await api.logWeight(80.1, minute: 480);
+    await api.logWeight(81, minute: 1230);
     final h = await api.weightHistory();
-    expect(h.entries.single.kg, 80.1);
-    expect(h.latest, 80.1);
+    expect(h.entries.map((entry) => (entry.kg, entry.minute)), [(80.5, 480), (80.1, 480), (81, 1230)]);
+    expect(h.days.single.kg, closeTo((80.5 + 80.1 + 81) / 3, 0.00001));
+    expect(h.latest, 81);
     expect(h.trend, isNull);
+    await api.deleteWeight(h.entries.last.id);
+    expect((await api.weightHistory()).days.single.kg, closeTo(80.3, 0.00001));
+  });
+
+  test('schema 1 migration preserves date-only weight and diary data', () async {
+    final db = sqlite3.openInMemory()
+      ..execute('CREATE TABLE weights (id INTEGER PRIMARY KEY, day TEXT NOT NULL UNIQUE, kg REAL NOT NULL)')
+      ..execute(
+        'CREATE TABLE logs (id INTEGER PRIMARY KEY, day TEXT, food_id INTEGER, food_name TEXT, '
+        'grams REAL, kcal REAL, protein REAL, carbs REAL, fat REAL, fiber REAL)',
+      )
+      ..execute("INSERT INTO weights VALUES (4, '2026-01-02', 80)")
+      ..execute("INSERT INTO logs VALUES (8, '2026-01-02', NULL, 'Old meal', 100, 120, 10, 12, 4, 3)")
+      ..userVersion = 1;
+    final old = Api(prepare(db), filesDir: dir.path, loadBls: () async => '');
+    addTearDown(old.close);
+    expect((await old.weightHistory()).entries.single.minute, isNull);
+    final log = (await old.logs(DateTime(2026, 1, 2))).single;
+    expect(log.minute, isNull);
+    await old.updateLog(log.id, minute: 720, grams: 200);
+    final edited = (await old.logs(DateTime(2026, 1, 2))).single;
+    expect((edited.minute, edited.carbs, edited.fiber), (720, 24, 6));
+  });
+
+  test('schema 1 JSON imports time-free diary and weight entries', () async {
+    final encoded = utf8.encode(
+      jsonEncode({
+        'format': backupFormat,
+        'version': 1,
+        'schemaVersion': 1,
+        'weights': [
+          {'id': 7, 'day': '2026-01-02', 'kg': 82.4},
+        ],
+        'logs': [
+          {
+            'id': 8,
+            'day': '2026-01-02',
+            'food_name': 'Old template',
+            'grams': 200,
+            'kcal': 320,
+            'protein': 12,
+            'carbs': 40,
+            'fat': 10,
+            'fiber': 8,
+          },
+        ],
+      }),
+    );
+    await api.importBackup(encoded);
+    final entry = (await api.logs(DateTime(2026, 1, 2))).single;
+    expect((entry.id, entry.minute, entry.fiber), (8, null, 8));
+    expect(await api.loggedIngredients(entry.id), isEmpty);
+    expect((await api.weightHistory()).entries.single.minute, isNull);
+  });
+
+  test('template ingredient edits are atomic, use snapshots and survive JSON round trips', () async {
+    final beans = await api.createFood({
+      'name': 'Beans',
+      'calories_per_100g': 120,
+      'carbs_per_100g': 14,
+      'fiber_per_100g': 5,
+    });
+    final oats = await api.createFood({
+      'name': 'Oats',
+      'calories_per_100g': 200,
+      'carbs_per_100g': 30,
+      'fiber_per_100g': 10,
+    });
+    await api.saveTemplate(null, 'Lunch', [(beans.id, 100), (oats.id, 50)]);
+    final template = (await api.templates()).single;
+    final day = DateTime(2026, 1, 2);
+    await api.applyTemplate(template.id, day: day, minute: 900);
+    await api.addLog(oats.id, 20, day: day, minute: 540);
+    final logs = await api.logs(day);
+    expect(logs.map((row) => row.minute), [540, 900]);
+    final meal = logs.last;
+    final ingredients = await api.loggedIngredients(meal.id);
+    expect(ingredients.map((item) => item.name), ['Beans', 'Oats']);
+    await api.deleteTemplate(template.id);
+    await api.deleteFood(beans.id);
+
+    Future<void> edit(double amount) =>
+        api.updateLog(meal.id, minute: 510, ingredientGrams: {ingredients.first.id: amount, ingredients.last.id: 25});
+    await expectLater(edit(0), throwsA(isA<ApiException>()));
+    expect((await api.logs(day)).last.minute, 900);
+    expect((await api.loggedIngredients(meal.id)).first.grams, 100);
+
+    await edit(200);
+    var edited = (await api.logs(day)).first;
+    expect((edited.minute, edited.grams, edited.kcal, edited.carbs, edited.fiber), (510, 225, 290, 35.5, 12.5));
+
+    await api.logWeight(80, minute: 450);
+    await api.importBackup(await api.exportBackup());
+    edited = (await api.logs(day)).first;
+    expect((edited.minute, edited.kcal), (510, 290));
+    expect((await api.loggedIngredients(edited.id)).map((item) => item.grams), [200, 25]);
+    expect((await api.weightHistory()).entries.single.minute, 450);
+    expect(utf8.decode(await api.exportCsv()), contains('08:30'));
+    await api.deleteLog(edited.id);
+    expect(await api.loggedIngredients(edited.id), isEmpty);
   });
 
   test('earlier days: log food and template, edit and delete there', () async {

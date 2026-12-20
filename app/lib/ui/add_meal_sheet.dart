@@ -51,6 +51,7 @@ class _AddMealSheetState extends State<AddMealSheet> {
   final _amount = TextEditingController();
   final _search = TextEditingController();
   var _busy = false;
+  var _minute = currentClockMinute();
 
   // search
   Timer? _debounce;
@@ -168,7 +169,7 @@ class _AddMealSheetState extends State<AddMealSheet> {
           pick.n is RefFood ? (pick.n as RefFood).toCreateJson() : (pick.n as Food).toCreateJson(),
         )).id,
       };
-      await api.addLog(foodId, grams, day: widget.day);
+      await api.addLog(foodId, grams, day: widget.day, minute: _minute);
       if (!mounted) return;
       showMsg(context, t.itemAdded(pick.n.name));
       Navigator.pop(context, true);
@@ -198,7 +199,7 @@ class _AddMealSheetState extends State<AddMealSheet> {
         'fat_per_100g': per100(_cFat),
         'fiber_per_100g': per100(_cFiber),
       });
-      await api.addLog(food.id, grams, day: widget.day);
+      await api.addLog(food.id, grams, day: widget.day, minute: _minute);
       if (!mounted) return;
       showMsg(context, t.mealLogged);
       Navigator.pop(context, true);
@@ -251,6 +252,7 @@ class _AddMealSheetState extends State<AddMealSheet> {
               const SizedBox(height: 16),
             ],
           ]),
+          box([ClockTimeField(minute: _minute, onChanged: _busy ? null : (value) => setState(() => _minute = value))]),
           if (_pick != null)
             box(_pickedView(context, _pick!))
           else
@@ -260,7 +262,7 @@ class _AddMealSheetState extends State<AddMealSheet> {
                 box([_customView(context)]),
               ],
               _Tab.templates => [
-                box([TemplatesPanel(day: widget.day, onApplied: () => Navigator.pop(context, true))]),
+                box([TemplatesPanel(day: widget.day, minute: _minute, onApplied: () => Navigator.pop(context, true))]),
               ],
             },
           const SliverPadding(padding: EdgeInsets.only(bottom: 24)),

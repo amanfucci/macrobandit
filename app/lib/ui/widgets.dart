@@ -15,6 +15,39 @@ extension ContextX on BuildContext {
   Api get api => SessionScope.read(this).api;
 }
 
+int currentClockMinute() {
+  final now = TimeOfDay.now();
+  return now.hour * 60 + now.minute;
+}
+
+String formatClockMinute(BuildContext context, int minute) =>
+    TimeOfDay(hour: minute ~/ 60, minute: minute % 60).format(context);
+
+class ClockTimeField extends StatelessWidget {
+  const ClockTimeField({super.key, required this.minute, required this.onChanged});
+
+  final int? minute;
+  final ValueChanged<int>? onChanged;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    contentPadding: EdgeInsets.zero,
+    leading: const Icon(Icons.schedule),
+    title: Text(context.t.entryTime),
+    trailing: Text(minute == null ? context.t.timeNotRecorded : formatClockMinute(context, minute!)),
+    onTap: onChanged == null
+        ? null
+        : () async {
+            final initial = minute ?? currentClockMinute();
+            final time = await showTimePicker(
+              context: context,
+              initialTime: TimeOfDay(hour: initial ~/ 60, minute: initial % 60),
+            );
+            if (time != null && context.mounted) onChanged!(time.hour * 60 + time.minute);
+          },
+  );
+}
+
 /// Number with up to [digits] decimals in the app locale ("3,5" in German).
 /// Thousands are grouped from five digits on ("1298", "15.400"), like the
 /// plain kcal values elsewhere.

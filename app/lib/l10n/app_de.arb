@@ -310,7 +310,7 @@
   "weightRange90": "90 Tage",
   "weightRangeYear": "1 Jahr",
   "weightRangeAll": "Alle",
-  "weightChartMin": "Mindestens 2 Einträge für den Verlauf",
+  "weightChartMin": "Messwerte von mindestens zwei Tagen für das Diagramm",
   "weightEntries": "Einträge",
   "weightDeleteConfirm": "Eintrag vom {date} löschen?",
   "@weightDeleteConfirm": {
@@ -433,6 +433,17 @@
   "@lastDailyBackup": {
     "placeholders": {
       "date": {
+        "type": "String"
+      }
+    }
+  },
+  "entryTime": "Uhrzeit",
+  "timeNotRecorded": "Keine Uhrzeit erfasst",
+  "loggedIngredients": "Erfasste Zutaten",
+  "dailyWeightAverage": "Tagesdurchschnitt: {weight} kg",
+  "@dailyWeightAverage": {
+    "placeholders": {
+      "weight": {
         "type": "String"
       }
     }

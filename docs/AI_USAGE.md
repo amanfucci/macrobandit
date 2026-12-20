@@ -19,3 +19,21 @@ The repository owner supplied the feature requests below. OpenAI Codex expanded 
 ```
 
 The owner also requested that the issue specifications cover edge cases and the relationship between fibre and carbohydrates, and that development be delivered through a feature branch, merged into main, documented, built and released as an APK through GitHub Actions.
+
+## Timing and diary editing release
+
+The owner supplied these original feature prompts. OpenAI Codex wrote the issue specifications, data migration, interface changes, and tests, then prepared the GitHub Actions APK release.
+
+```text
+# Multiple Daily Weight-Ins
+- with logged time
+- and daily average aggregatr shown
+
+# Time in Log Meal
+- A time entry is present
+
+# Editable Meals
+- Time can be edited
+- grams can be edited
+- meals from templates show all ingredient grams as editable (not just the total grams)
+```
