@@ -19,9 +19,9 @@ gradle.beforeProject { project ->
     preferCentralMirror(project.buildscript.repositories)
     // Flutter's Gradle build rejects added project repositories.
     // Replace Central only where a project already declares it.
-    project.repositories.withType(org.gradle.api.artifacts.repositories.MavenArtifactRepository).configureEach {
-        if (name == 'MavenRepo') {
-            url = centralMirror
+    project.repositories.withType(org.gradle.api.artifacts.repositories.MavenArtifactRepository).configureEach { repo ->
+        if (repo.name == 'MavenRepo') {
+            repo.url = centralMirror
         }
     }
 }
