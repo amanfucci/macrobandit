@@ -64,3 +64,5 @@ Die App liegt in [`app/`](app/) – siehe [app/README.md](app/README.md).
 ## Lizenz
 
 [GNU AGPL-3.0](LICENSE) – © CrashBandit82
+
+Alessandro Manfucci ist Mitautor der Änderungen im Fork an Makrozielen, Tagebuch, Gewichtserfassung und Datensicherung. [@amanfucci](https://github.com/amanfucci)

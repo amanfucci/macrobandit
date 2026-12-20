@@ -69,3 +69,5 @@ The app lives in [`app/`](app/) – see [app/README.md](app/README.md).
 ## License
 
 [GNU AGPL-3.0](LICENSE) – © CrashBandit82
+
+Alessandro Manfucci co-authored the fork’s macro goals, diary, weigh-in, and backup changes. [@amanfucci](https://github.com/amanfucci)
