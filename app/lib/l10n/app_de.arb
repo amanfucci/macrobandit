@@ -412,5 +412,29 @@
         "type": "String"
       }
     }
+  },
+  "monthAvgFiber": "Ø Ballaststoffe",
+  "goalInputMode": "Zieleingabe",
+  "goalManual": "Kalorien und Gramm eingeben",
+  "goalFromGrams": "Aus Gramm berechnen",
+  "goalFromPercent": "Aus Kalorien und Prozenten berechnen",
+  "invalidMacroInput": "Eine Zahl im zulässigen Bereich oder 0 eingeben.",
+  "macroPercentTotal": "Die Makroanteile müssen zusammen 100 % ergeben.",
+  "goalEnergyExplanation": "Kohlenhydrate sind ohne Ballaststoffe. Eiweiß und Kohlenhydrate liefern 4 kcal/g, Fett 9 und Ballaststoffe 2. Gespeicherte Ziele werden auf ganze Einheiten gerundet.",
+  "dailyBackup": "Automatische tägliche Sicherung",
+  "dailyBackupExplanation": "Android führt Sicherungen nach Möglichkeit im Hintergrund aus. Wähle einen vertrauenswürdigen Ordner für deine Tagebuchdaten. Vorhandene Sicherungen bleiben beim Ausschalten im Ordner.",
+  "chooseBackupFolder": "Sicherungsordner auswählen",
+  "noBackupFolder": "Kein Ordner ausgewählt",
+  "dailyBackupEnabled": "Täglich sichern",
+  "lastDailyBackup": "Letzte erfolgreiche Sicherung: {date}",
+  "backupFolderUnavailable": "Kein Ordnerzugriff. Wähle den Ordner erneut aus.",
+  "dailyBackupFailed": "Die letzte Sicherung ist fehlgeschlagen. Prüfe den Ordner oder wähle einen anderen.",
+  "refreshBackupStatus": "Status aktualisieren",
+  "@lastDailyBackup": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   }
 }

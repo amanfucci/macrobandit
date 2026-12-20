@@ -663,4 +663,59 @@ class AppLocalizationsEn extends AppLocalizations {
   String backupFrom(String date) {
     return 'from $date';
   }
+
+  @override
+  String get monthAvgFiber => 'Avg. fibre';
+
+  @override
+  String get goalInputMode => 'Goal input';
+
+  @override
+  String get goalManual => 'Enter calories and grams';
+
+  @override
+  String get goalFromGrams => 'Calculate from grams';
+
+  @override
+  String get goalFromPercent => 'Calculate from calories and percentages';
+
+  @override
+  String get invalidMacroInput => 'Enter a number in range, or 0.';
+
+  @override
+  String get macroPercentTotal => 'Macro percentages must add up to 100%.';
+
+  @override
+  String get goalEnergyExplanation =>
+      'Carbs exclude fibre. Protein and carbs contribute 4 kcal/g, fat 9 and fibre 2. Saved goals are rounded to whole units.';
+
+  @override
+  String get dailyBackup => 'Automatic daily backup';
+
+  @override
+  String get dailyBackupExplanation =>
+      'Android runs backups in the background when possible. Choose a folder you trust for your diary data. Existing backups stay in the folder when this is turned off.';
+
+  @override
+  String get chooseBackupFolder => 'Choose backup folder';
+
+  @override
+  String get noBackupFolder => 'No folder selected';
+
+  @override
+  String get dailyBackupEnabled => 'Back up every day';
+
+  @override
+  String lastDailyBackup(String date) {
+    return 'Last successful backup: $date';
+  }
+
+  @override
+  String get backupFolderUnavailable => 'Folder access is unavailable. Choose the folder again.';
+
+  @override
+  String get dailyBackupFailed => 'The last backup failed. Check the folder or choose another one.';
+
+  @override
+  String get refreshBackupStatus => 'Refresh status';
 }

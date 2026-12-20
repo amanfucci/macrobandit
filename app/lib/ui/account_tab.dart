@@ -75,6 +75,14 @@ class AccountTab extends StatelessWidget {
                     children: [
                       _item(context, Icons.save_outlined, t.backupTitle, t.backupSub, () => _backup(context)),
                       const Divider(),
+                      _item(
+                        context,
+                        Icons.schedule,
+                        t.dailyBackup,
+                        null,
+                        () => showSheet<void>(context, (_) => const _DailyBackupSheet()),
+                      ),
+                      const Divider(),
                       _item(context, Icons.restore, t.restoreTitle, t.restoreSub, () => _restore(context)),
                       const Divider(),
                       _item(context, Icons.download_outlined, t.exportTitle, t.exportSub, () => _export(context)),
@@ -303,6 +311,92 @@ class AccountTab extends StatelessWidget {
   Future<void> _deleteAll(BuildContext context) async {
     final ok = await showSheet<bool>(context, (_) => const _DeleteSheet());
     if (ok == true && context.mounted) showMsg(context, context.t.allDataDeleted);
+  }
+}
+
+class _DailyBackupSheet extends StatefulWidget {
+  const _DailyBackupSheet();
+
+  @override
+  State<_DailyBackupSheet> createState() => _DailyBackupSheetState();
+}
+
+class _DailyBackupSheetState extends State<_DailyBackupSheet> {
+  late Future<Map<String, Object?>?> _status = _readStatus();
+  var _busy = false;
+
+  Future<Map<String, Object?>?> _readStatus() => _files.invokeMapMethod<String, Object?>('backupStatus');
+
+  Future<void> _update(String method, [Map<String, Object?>? arguments]) async {
+    setState(() => _busy = true);
+    try {
+      final status = await _files.invokeMapMethod<String, Object?>(method, arguments);
+      if (mounted && status != null) setState(() => _status = Future.value(status));
+    } on Object catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      child: FutureBuilder(
+        future: _status,
+        builder: (context, snapshot) {
+          if (!snapshot.hasData) {
+            return LoadState(error: snapshot.error, onRetry: () => setState(() => _status = _readStatus()));
+          }
+          final status = snapshot.data!;
+          final folder = status['folder'] as String?;
+          final enabled = status['enabled'] == true;
+          final lastDate = DateTime.tryParse(status['lastDate'] as String? ?? '');
+          final error = status['error'];
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(t.dailyBackup, style: context.tt.titleLarge),
+              const SizedBox(height: 10),
+              Text(t.dailyBackupExplanation),
+              const SizedBox(height: 14),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.folder_open_outlined),
+                title: Text(t.chooseBackupFolder),
+                subtitle: Text(folder ?? t.noBackupFolder),
+                onTap: _busy ? null : () => _update('chooseBackupFolder'),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(t.dailyBackupEnabled),
+                value: enabled,
+                onChanged: _busy || (!enabled && (folder == null || error == 'permission'))
+                    ? null
+                    : (enabled) => _update('setDailyBackup', {'enabled': enabled}),
+              ),
+              if (lastDate != null)
+                Text(
+                  t.lastDailyBackup(
+                    DateFormat.yMMMMd(Localizations.localeOf(context).toLanguageTag()).format(lastDate),
+                  ),
+                ),
+              if (error != null)
+                Text(
+                  error == 'permission' ? t.backupFolderUnavailable : t.dailyBackupFailed,
+                  style: TextStyle(color: context.c.error),
+                ),
+              TextButton(
+                onPressed: _busy ? null : () => setState(() => _status = _readStatus()),
+                child: Text(t.refreshBackupStatus),
+              ),
+            ],
+          );
+        },
+      ),
+    );
   }
 }
 

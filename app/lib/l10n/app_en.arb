@@ -196,5 +196,29 @@
   "deleteAllDataSub": "Delete diary, foods, templates and weight",
   "allDataDeleted": "All data deleted",
   "dataSources": "Nutrition data: Bundeslebensmittelschlüssel 4.0 (Max Rubner-Institut) and Open Food Facts (ODbL)",
-  "backupFrom": "from {date}"
+  "backupFrom": "from {date}",
+  "monthAvgFiber": "Avg. fibre",
+  "goalInputMode": "Goal input",
+  "goalManual": "Enter calories and grams",
+  "goalFromGrams": "Calculate from grams",
+  "goalFromPercent": "Calculate from calories and percentages",
+  "invalidMacroInput": "Enter a number in range, or 0.",
+  "macroPercentTotal": "Macro percentages must add up to 100%.",
+  "goalEnergyExplanation": "Carbs exclude fibre. Protein and carbs contribute 4 kcal/g, fat 9 and fibre 2. Saved goals are rounded to whole units.",
+  "dailyBackup": "Automatic daily backup",
+  "dailyBackupExplanation": "Android runs backups in the background when possible. Choose a folder you trust for your diary data. Existing backups stay in the folder when this is turned off.",
+  "chooseBackupFolder": "Choose backup folder",
+  "noBackupFolder": "No folder selected",
+  "dailyBackupEnabled": "Back up every day",
+  "lastDailyBackup": "Last successful backup: {date}",
+  "backupFolderUnavailable": "Folder access is unavailable. Choose the folder again.",
+  "dailyBackupFailed": "The last backup failed. Check the folder or choose another one.",
+  "refreshBackupStatus": "Refresh status",
+  "@lastDailyBackup": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
 }

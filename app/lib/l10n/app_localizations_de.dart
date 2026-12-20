@@ -663,4 +663,59 @@ class AppLocalizationsDe extends AppLocalizations {
   String backupFrom(String date) {
     return 'vom $date';
   }
+
+  @override
+  String get monthAvgFiber => 'Ø Ballaststoffe';
+
+  @override
+  String get goalInputMode => 'Zieleingabe';
+
+  @override
+  String get goalManual => 'Kalorien und Gramm eingeben';
+
+  @override
+  String get goalFromGrams => 'Aus Gramm berechnen';
+
+  @override
+  String get goalFromPercent => 'Aus Kalorien und Prozenten berechnen';
+
+  @override
+  String get invalidMacroInput => 'Eine Zahl im zulässigen Bereich oder 0 eingeben.';
+
+  @override
+  String get macroPercentTotal => 'Die Makroanteile müssen zusammen 100 % ergeben.';
+
+  @override
+  String get goalEnergyExplanation =>
+      'Kohlenhydrate sind ohne Ballaststoffe. Eiweiß und Kohlenhydrate liefern 4 kcal/g, Fett 9 und Ballaststoffe 2. Gespeicherte Ziele werden auf ganze Einheiten gerundet.';
+
+  @override
+  String get dailyBackup => 'Automatische tägliche Sicherung';
+
+  @override
+  String get dailyBackupExplanation =>
+      'Android führt Sicherungen nach Möglichkeit im Hintergrund aus. Wähle einen vertrauenswürdigen Ordner für deine Tagebuchdaten. Vorhandene Sicherungen bleiben beim Ausschalten im Ordner.';
+
+  @override
+  String get chooseBackupFolder => 'Sicherungsordner auswählen';
+
+  @override
+  String get noBackupFolder => 'Kein Ordner ausgewählt';
+
+  @override
+  String get dailyBackupEnabled => 'Täglich sichern';
+
+  @override
+  String lastDailyBackup(String date) {
+    return 'Letzte erfolgreiche Sicherung: $date';
+  }
+
+  @override
+  String get backupFolderUnavailable => 'Kein Ordnerzugriff. Wähle den Ordner erneut aus.';
+
+  @override
+  String get dailyBackupFailed => 'Die letzte Sicherung ist fehlgeschlagen. Prüfe den Ordner oder wähle einen anderen.';
+
+  @override
+  String get refreshBackupStatus => 'Status aktualisieren';
 }

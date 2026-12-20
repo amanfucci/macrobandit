@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:sqlite3/sqlite3.dart';
 
 import '../core/days.dart';
+import '../core/macro_energy.dart';
 import 'bls.dart';
 import 'db.dart';
 import 'models.dart';
@@ -47,6 +48,11 @@ class Api {
   final _offCache = <String, (DateTime, List<RefFood>)>{};
 
   static const _userAgent = 'MacroBandit/3.0 (https://github.com/CrashBandit82/macrobandit)';
+
+  void close() {
+    _http.close();
+    _db.close();
+  }
 
   Future<Bls> get bls => _bls ??= _loadBls().then(Bls.new);
 
@@ -219,11 +225,17 @@ class Api {
   /// kcal per day with entries, from [from] to [to] inclusive.
   Map<String, Map<String, double>> _dayTotals(DateTime from, DateTime to) => {
     for (final r in _db.select(
-      'SELECT day, SUM(kcal) k, SUM(protein) p, SUM(carbs) c, SUM(fat) f FROM logs '
+      'SELECT day, SUM(kcal) k, SUM(protein) p, SUM(carbs) c, SUM(fat) f, SUM(fiber) b FROM logs '
       'WHERE day BETWEEN ? AND ? GROUP BY day ORDER BY day',
       [_date(from), _date(to)],
     ))
-      r['day'] as String: {'k': _dn(r['k'])!, 'p': _dn(r['p'])!, 'c': _dn(r['c'])!, 'f': _dn(r['f'])!},
+      r['day'] as String: {
+        'k': _dn(r['k'])!,
+        'p': _dn(r['p'])!,
+        'c': _dn(r['c'])!,
+        'f': _dn(r['f'])!,
+        'b': _dn(r['b'])!,
+      },
   };
 
   /// Monday to Sunday of the current week.
@@ -262,13 +274,20 @@ class Api {
       return MonthDay(label(r.key), _round(r.value['k']!, 0), false);
     }
 
+    final avgKcal = avg('k');
+    final macroAverages = [
+      for (final key in ['p', 'c', 'f', 'b']) avg(key),
+    ];
+
     return MonthlyStats(
       daysTracked: n,
       daysInMonth: daysInMonth,
-      avgKcal: _round(avg('k'), 0),
-      avgProtein: _round(avg('p')),
-      avgCarbs: _round(avg('c')),
-      avgFat: _round(avg('f')),
+      avgKcal: _round(avgKcal, 0),
+      avgProtein: _round(macroAverages[0]),
+      avgCarbs: _round(macroAverages[1]),
+      avgFat: _round(macroAverages[2]),
+      avgFiber: _round(macroAverages[3]),
+      macroEnergyShares: [for (final m in Macro.values) m.share(macroAverages[m.index], avgKcal)],
       goalDays: rows.where((r) => reached(r.value['k']!)).length,
       best: pick(true),
       worst: pick(false),
@@ -636,17 +655,26 @@ class Api {
 
   /// Whole database as JSON (without the profile picture).
   Future<Uint8List> exportBackup() async {
-    final data = <String, Object?>{
-      'format': backupFormat,
-      'version': backupVersion,
-      'schemaVersion': schemaVersion,
-      'exportedAt': DateTime.now().toUtc().toIso8601String(),
-      for (final t in _tables)
-        t: [
-          for (final r in _db.select('SELECT * FROM $t ORDER BY 1'))
-            if (t != 'settings' || r['key'] != 'avatar') Map<String, Object?>.of(r),
-        ],
-    };
+    // A worker can export while another database connection updates the diary.
+    _db.execute('BEGIN');
+    final Map<String, Object?> data;
+    try {
+      data = <String, Object?>{
+        'format': backupFormat,
+        'version': backupVersion,
+        'schemaVersion': schemaVersion,
+        'exportedAt': DateTime.now().toUtc().toIso8601String(),
+        for (final t in _tables)
+          t: [
+            for (final r in _db.select('SELECT * FROM $t ORDER BY 1'))
+              if (t != 'settings' || r['key'] != 'avatar') Map<String, Object?>.of(r),
+          ],
+      };
+      _db.execute('COMMIT');
+    } on Object {
+      _db.execute('ROLLBACK');
+      rethrow;
+    }
     return utf8.encode(const JsonEncoder.withIndent(' ').convert(data));
   }
 

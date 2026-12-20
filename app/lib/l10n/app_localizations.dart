@@ -1273,6 +1273,108 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'vom {date}'**
   String backupFrom(String date);
+
+  /// No description provided for @monthAvgFiber.
+  ///
+  /// In de, this message translates to:
+  /// **'Ø Ballaststoffe'**
+  String get monthAvgFiber;
+
+  /// No description provided for @goalInputMode.
+  ///
+  /// In de, this message translates to:
+  /// **'Zieleingabe'**
+  String get goalInputMode;
+
+  /// No description provided for @goalManual.
+  ///
+  /// In de, this message translates to:
+  /// **'Kalorien und Gramm eingeben'**
+  String get goalManual;
+
+  /// No description provided for @goalFromGrams.
+  ///
+  /// In de, this message translates to:
+  /// **'Aus Gramm berechnen'**
+  String get goalFromGrams;
+
+  /// No description provided for @goalFromPercent.
+  ///
+  /// In de, this message translates to:
+  /// **'Aus Kalorien und Prozenten berechnen'**
+  String get goalFromPercent;
+
+  /// No description provided for @invalidMacroInput.
+  ///
+  /// In de, this message translates to:
+  /// **'Eine Zahl im zulässigen Bereich oder 0 eingeben.'**
+  String get invalidMacroInput;
+
+  /// No description provided for @macroPercentTotal.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Makroanteile müssen zusammen 100 % ergeben.'**
+  String get macroPercentTotal;
+
+  /// No description provided for @goalEnergyExplanation.
+  ///
+  /// In de, this message translates to:
+  /// **'Kohlenhydrate sind ohne Ballaststoffe. Eiweiß und Kohlenhydrate liefern 4 kcal/g, Fett 9 und Ballaststoffe 2. Gespeicherte Ziele werden auf ganze Einheiten gerundet.'**
+  String get goalEnergyExplanation;
+
+  /// No description provided for @dailyBackup.
+  ///
+  /// In de, this message translates to:
+  /// **'Automatische tägliche Sicherung'**
+  String get dailyBackup;
+
+  /// No description provided for @dailyBackupExplanation.
+  ///
+  /// In de, this message translates to:
+  /// **'Android führt Sicherungen nach Möglichkeit im Hintergrund aus. Wähle einen vertrauenswürdigen Ordner für deine Tagebuchdaten. Vorhandene Sicherungen bleiben beim Ausschalten im Ordner.'**
+  String get dailyBackupExplanation;
+
+  /// No description provided for @chooseBackupFolder.
+  ///
+  /// In de, this message translates to:
+  /// **'Sicherungsordner auswählen'**
+  String get chooseBackupFolder;
+
+  /// No description provided for @noBackupFolder.
+  ///
+  /// In de, this message translates to:
+  /// **'Kein Ordner ausgewählt'**
+  String get noBackupFolder;
+
+  /// No description provided for @dailyBackupEnabled.
+  ///
+  /// In de, this message translates to:
+  /// **'Täglich sichern'**
+  String get dailyBackupEnabled;
+
+  /// No description provided for @lastDailyBackup.
+  ///
+  /// In de, this message translates to:
+  /// **'Letzte erfolgreiche Sicherung: {date}'**
+  String lastDailyBackup(String date);
+
+  /// No description provided for @backupFolderUnavailable.
+  ///
+  /// In de, this message translates to:
+  /// **'Kein Ordnerzugriff. Wähle den Ordner erneut aus.'**
+  String get backupFolderUnavailable;
+
+  /// No description provided for @dailyBackupFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Die letzte Sicherung ist fehlgeschlagen. Prüfe den Ordner oder wähle einen anderen.'**
+  String get dailyBackupFailed;
+
+  /// No description provided for @refreshBackupStatus.
+  ///
+  /// In de, this message translates to:
+  /// **'Status aktualisieren'**
+  String get refreshBackupStatus;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

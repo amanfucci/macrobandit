@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../core/nutrition.dart';
+import '../core/macro_energy.dart';
 import '../data/models.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -246,13 +247,16 @@ class _MonthlyCardState extends State<MonthlyCard> {
                     ),
                   );
                 }
+                String macroValue(double grams, Macro macro) =>
+                    '${fmtNum(context, grams)} g · ${fmtEnergyShare(context, m.macroEnergyShares[macro.index])}';
                 final tiles = [
                   ('${m.daysTracked} / ${m.daysInMonth}', t.monthDaysTracked, c.today),
                   (t.monthDays(m.goalDays), t.monthGoalDays, c.accent),
                   ('${m.avgKcal.round()} kcal', t.monthAvgKcal, c.carbsText),
-                  ('${fmtNum(context, m.avgProtein)} g', t.monthAvgProtein, c.proteinText),
-                  ('${fmtNum(context, m.avgCarbs)} g', t.monthAvgCarbs, c.carbsText),
-                  ('${fmtNum(context, m.avgFat)} g', t.monthAvgFat, c.fatText),
+                  (macroValue(m.avgProtein, Macro.protein), t.monthAvgProtein, c.proteinText),
+                  (macroValue(m.avgCarbs, Macro.carbs), t.monthAvgCarbs, c.carbsText),
+                  (macroValue(m.avgFat, Macro.fat), t.monthAvgFat, c.fatText),
+                  (macroValue(m.avgFiber, Macro.fiber), t.monthAvgFiber, c.fiberText),
                   if (m.best != null) ('${m.best!.label}  ${m.best!.kcal.round()} kcal', t.monthBest, c.accent),
                   if (m.worst != null) ('${m.worst!.label}  ${m.worst!.kcal.round()} kcal', t.monthLowest, c.soft),
                 ];

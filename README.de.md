@@ -31,6 +31,14 @@
 - **Sicherung & Wiederherstellung** als JSON-Datei, CSV-Export
 - Deutsch & Englisch, helles & dunkles Design
 
+## Ziele und Sicherungen
+
+In den Zielen lassen sich Kalorien und Makroanteile aus Gramm berechnen und Gramm aus Kalorien und Makroanteilen. Kohlenhydrate werden ohne Ballaststoffe gezählt. Tages- und Monatsübersichten zeigen den Anteil an den erfassten Kalorien neben den Grammangaben.
+
+Unter **Profil → Automatische tägliche Sicherung** kannst du einen Ordner wählen und tägliche JSON-Sicherungen aktivieren. Android kann die Ausführung im Hintergrund verzögern.
+
+[Funktionsbeschreibung](docs/feature-issues.md) · [KI-Nutzung und Originalanfragen](docs/AI_USAGE.md) · [Debug-APK-Veröffentlichungen des Forks](https://github.com/amanfucci/macrobandit/releases)
+
 ## Download
 
 Signierte APKs gibt es auf der [Release-Seite](https://github.com/CrashBandit82/macrobandit/releases)

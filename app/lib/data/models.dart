@@ -181,6 +181,8 @@ class MonthlyStats {
     required this.avgProtein,
     required this.avgCarbs,
     required this.avgFat,
+    required this.avgFiber,
+    required this.macroEnergyShares,
     required this.goalDays,
     required this.best,
     required this.worst,
@@ -188,7 +190,8 @@ class MonthlyStats {
   });
 
   final int daysTracked, daysInMonth, goalDays;
-  final double avgKcal, avgProtein, avgCarbs, avgFat;
+  final double avgKcal, avgProtein, avgCarbs, avgFat, avgFiber;
+  final List<double?> macroEnergyShares;
   final MonthDay? best, worst;
   final List<MonthDay> daily;
 }

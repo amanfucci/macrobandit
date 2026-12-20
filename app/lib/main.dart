@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'data/api.dart';
+import 'data/db.dart';
 import 'data/session.dart';
 import 'l10n/app_localizations.dart';
 import 'ui/home_screen.dart';
@@ -68,5 +70,25 @@ class _Root extends StatelessWidget {
     }
     if (!session.ready) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     return const HomeScreen();
+  }
+}
+
+/// Invoked by Android WorkManager in a separate Flutter engine.
+@pragma('vm:entry-point')
+Future<void> dailyBackupEntryPoint() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  const channel = MethodChannel('at.macrobandit.app/backup-worker');
+  try {
+    final database = await openAppDatabase();
+    final api = Api(database, filesDir: '', loadBls: () async => '');
+    final Uint8List snapshot;
+    try {
+      snapshot = await api.exportBackup();
+    } finally {
+      api.close();
+    }
+    await channel.invokeMethod<void>('ready', snapshot);
+  } on Object {
+    await channel.invokeMethod<void>('failed');
   }
 }

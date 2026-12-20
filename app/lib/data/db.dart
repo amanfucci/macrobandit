@@ -65,6 +65,7 @@ Future<Database> openAppDatabase() async {
 /// Enables foreign keys and brings the schema to [schemaVersion].
 Database prepare(Database db) {
   db.execute('PRAGMA foreign_keys = ON');
+  db.execute('PRAGMA busy_timeout = 2500');
   _migrate(db);
   return db;
 }

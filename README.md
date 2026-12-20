@@ -25,15 +25,27 @@
 - **7,140 basic foods offline** from the German food database BLS 4.0 (Max Rubner-Institut)
 - **Barcode scanner** (zxing, no Google services) and online search – product data from Open Food Facts; the only network access, on request only
 - **Own foods & meal templates** – save favourites and whole meals, apply them with one tap
+- **Two-way macro goals** – calculate calories and percentages from grams, or grams from calories and percentages
+- **Daily & monthly macro calorie shares** – see protein, available carbs, fat and fibre alongside grams
 - **Weekly & monthly statistics** – totals, averages, goal achievement
 - **Weight tracker** with history and 7-day trend
 - **TDEE calculator** (Mifflin-St Jeor) – take the result as your calorie goal
-- **Backup & restore** as a JSON file, CSV export
+- **Backup & restore** as a JSON file, CSV export, and optional daily backups to a chosen folder
 - German & English, light & dark theme
+
+## Goals and backups
+
+The Goals editor uses 4 kcal/g for protein and available carbs, 9 for fat and 2 for fibre. Available carbs exclude fibre. Diary percentages use logged kcal, and may differ from 100% in total because food labels and calculated macro energy can differ.
+
+In **Profile → Automatic daily backup**, pick a folder and turn on daily backups. Android schedules them in the background when possible. The files use the same JSON format as manual backups. Choose a folder you trust for your diary data.
+
+See [feature specifications](docs/feature-issues.md) and [AI usage and original human prompts](docs/AI_USAGE.md).
 
 ## Download
 
-Signed APKs are on the [releases page](https://github.com/CrashBandit82/macrobandit/releases)
+The fork publishes debug-signed APKs on its [GitHub Releases page](https://github.com/amanfucci/macrobandit/releases). A different signing key requires a clean installation, so export a backup before uninstalling.
+
+Upstream signed APKs are on the [upstream releases page](https://github.com/CrashBandit82/macrobandit/releases)
 (`arm64-v8a` fits almost every current phone). An F-Droid release is in progress.
 
 ## Build

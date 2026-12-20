@@ -102,6 +102,26 @@ void main() {
     expect(mo.daily.single.label, '${now.day.toString().padLeft(2, '0')}.${now.month.toString().padLeft(2, '0')}.');
   });
 
+  test('monthly fibre share uses aggregate calories, not an average of daily percentages', () async {
+    final m = await milk();
+    await api.addLog(m.id, 100, day: DateTime(2026, 1, 1));
+    final beans = await api.createFood({
+      'name': 'Beans',
+      'calories_per_100g': 128,
+      'protein_per_100g': 8,
+      'carbs_per_100g': 12,
+      'fat_per_100g': 1,
+      'fiber_per_100g': 5,
+    });
+    await api.addLog(beans.id, 100, day: DateTime(2026, 1, 2));
+
+    final month = await api.monthly(2026, 1);
+    expect(month.avgKcal, 96);
+    expect(month.avgFiber, 2.5);
+    expect(month.macroEnergyShares.last, closeTo(10 / 192, 0.000001));
+    expect((await api.monthly(2026, 2)).macroEnergyShares, [null, null, null, null]);
+  });
+
   test('month: goal reached only at 100–105 %, above is over', () async {
     final m = await milk(); // 64 kcal / 100 g, goal 2000
     final now = DateTime.now();
