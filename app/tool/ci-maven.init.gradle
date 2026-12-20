@@ -1,17 +1,27 @@
 // CI runners can hit Maven Central's shared-IP throttling. Use Google's
-// Maven Central mirror first, including in Flutter's included Gradle build.
+// Maven Central mirror, including in Flutter's included Gradle build.
 def centralMirror = 'https://maven-central.storage-download.googleapis.com/maven2'
 def preferCentralMirror = { repositories ->
     repositories.maven {
         name = 'MacroBanditCiCentralMirror'
-        url = uri(centralMirror)
+        url = centralMirror
     }
 }
 
 gradle.beforeSettings { settings ->
-    preferCentralMirror(settings.pluginManagement.repositories)
+    def plugins = settings.pluginManagement.repositories
+    plugins.google()
+    preferCentralMirror(plugins)
+    plugins.gradlePluginPortal()
+    preferCentralMirror(settings.dependencyResolutionManagement.repositories)
 }
 gradle.beforeProject { project ->
     preferCentralMirror(project.buildscript.repositories)
-    preferCentralMirror(project.repositories)
+    // Flutter's Gradle build rejects added project repositories.
+    // Replace Central only where a project already declares it.
+    project.repositories.withType(org.gradle.api.artifacts.repositories.MavenArtifactRepository).configureEach {
+        if (name == 'MavenRepo') {
+            url = centralMirror
+        }
+    }
 }
