@@ -6,12 +6,13 @@ import 'widgets.dart';
 
 /// Meal templates: list, apply (one aggregated log entry), create, edit, delete.
 class TemplatesPanel extends StatefulWidget {
-  const TemplatesPanel({super.key, required this.onApplied, this.day});
+  const TemplatesPanel({super.key, required this.onApplied, this.day, this.minute});
 
   final VoidCallback onApplied;
 
   /// Diary day to log to; null = today.
   final DateTime? day;
+  final int? minute;
 
   @override
   State<TemplatesPanel> createState() => _TemplatesPanelState();
@@ -41,7 +42,7 @@ class _TemplatesPanelState extends State<TemplatesPanel> {
   Future<void> _apply(MealTemplate tmpl) async {
     setState(() => _applying = tmpl.id);
     try {
-      await context.api.applyTemplate(tmpl.id, day: widget.day);
+      await context.api.applyTemplate(tmpl.id, day: widget.day, minute: widget.minute);
       if (!mounted) return;
       showMsg(context, context.t.templateApplied(tmpl.name));
       widget.onApplied();

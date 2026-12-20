@@ -136,7 +136,7 @@
   "weightRange90": "90 days",
   "weightRangeYear": "1 year",
   "weightRangeAll": "All",
-  "weightChartMin": "At least 2 entries for the chart",
+  "weightChartMin": "Log weight on at least two days to see the chart",
   "weightEntries": "Entries",
   "weightDeleteConfirm": "Delete entry from {date}?",
   "tdeeTitle": "TDEE calculator",
@@ -220,5 +220,9 @@
         "type": "String"
       }
     }
-  }
+  },
+  "entryTime": "Time",
+  "timeNotRecorded": "Time not recorded",
+  "loggedIngredients": "Logged ingredients",
+  "dailyWeightAverage": "Daily average: {weight} kg"
 }

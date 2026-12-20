@@ -3,7 +3,7 @@ import 'package:sqlite3/sqlite3.dart';
 
 /// Schema of the local database. Bump [schemaVersion] and add a step to
 /// [_migrate] for every change.
-const schemaVersion = 1;
+const schemaVersion = 2;
 
 const _schemaV1 = [
   '''CREATE TABLE settings (
@@ -55,6 +55,32 @@ const _schemaV1 = [
   )''',
 ];
 
+const _schemaV2 = [
+  'ALTER TABLE logs ADD COLUMN minute INTEGER CHECK (minute BETWEEN 0 AND 1439)',
+  'ALTER TABLE weights RENAME TO weights_v1',
+  '''CREATE TABLE weights (
+    id INTEGER PRIMARY KEY,
+    day TEXT NOT NULL,
+    kg REAL NOT NULL,
+    minute INTEGER CHECK (minute BETWEEN 0 AND 1439)
+  )''',
+  'INSERT INTO weights (id, day, kg) SELECT id, day, kg FROM weights_v1',
+  'DROP TABLE weights_v1',
+  'CREATE INDEX weights_day ON weights (day, minute)',
+  '''CREATE TABLE logged_ingredients (
+    id INTEGER PRIMARY KEY,
+    log_id INTEGER NOT NULL REFERENCES logs (id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    grams REAL NOT NULL CHECK (grams > 0),
+    kcal100 REAL NOT NULL,
+    protein100 REAL NOT NULL,
+    carbs100 REAL NOT NULL,
+    fat100 REAL NOT NULL,
+    fiber100 REAL NOT NULL
+  )''',
+  'CREATE INDEX logged_ingredients_log ON logged_ingredients (log_id)',
+];
+
 /// Opens (and creates or migrates) the app database in the app's private
 /// directory.
 Future<Database> openAppDatabase() async {
@@ -71,11 +97,13 @@ Database prepare(Database db) {
 }
 
 void _migrate(Database db) {
-  final from = db.userVersion;
-  if (from == schemaVersion) return;
-  db.execute('BEGIN');
+  if (db.userVersion == schemaVersion) return;
+  // The backup worker can open the same database while the app starts.
+  db.execute('BEGIN IMMEDIATE');
   try {
+    final from = db.userVersion;
     if (from < 1) _schemaV1.forEach(db.execute);
+    if (from < 2) _schemaV2.forEach(db.execute);
     db.userVersion = schemaVersion;
     db.execute('COMMIT');
   } on Object {

@@ -468,7 +468,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get weightRangeAll => 'Alle';
 
   @override
-  String get weightChartMin => 'Mindestens 2 Einträge für den Verlauf';
+  String get weightChartMin => 'Messwerte von mindestens zwei Tagen für das Diagramm';
 
   @override
   String get weightEntries => 'Einträge';
@@ -718,4 +718,18 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get refreshBackupStatus => 'Status aktualisieren';
+
+  @override
+  String get entryTime => 'Uhrzeit';
+
+  @override
+  String get timeNotRecorded => 'Keine Uhrzeit erfasst';
+
+  @override
+  String get loggedIngredients => 'Erfasste Zutaten';
+
+  @override
+  String dailyWeightAverage(String weight) {
+    return 'Tagesdurchschnitt: $weight kg';
+  }
 }

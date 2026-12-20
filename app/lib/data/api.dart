@@ -154,6 +154,7 @@ class Api {
     id: r['id'] as int,
     foodId: r['food_id'] as int?,
     foodName: r['food_name'] as String,
+    minute: r['minute'] as int?,
     grams: _dn(r['grams'])!,
     kcal: _dn(r['kcal'])!,
     protein: _dn(r['protein'])!,
@@ -190,34 +191,111 @@ class Api {
     );
   }
 
-  Future<List<LogEntry>> logs(DateTime? day) async =>
-      _db.select('SELECT * FROM logs WHERE day = ? ORDER BY id', [_date(day ?? _today)]).map(_log).toList();
-
-  /// [day] null = today; earlier days can be filled in later.
-  Future<void> addLog(int foodId, double grams, {DateTime? day}) async {
-    final food = _food(foodId);
-    final m = _macros(food, grams);
-    _db.execute(
-      'INSERT INTO logs (day, food_id, food_name, grams, kcal, protein, carbs, fat, fiber) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [_date(day ?? _today), food.id, food.name, grams, m['kcal'], m['protein'], m['carbs'], m['fat'], m['fiber']],
-    );
-    _db.execute('UPDATE foods SET use_count = use_count + 1 WHERE id = ?', [food.id]);
+  static int _localMinute() {
+    final now = DateTime.now();
+    return now.hour * 60 + now.minute;
   }
 
-  /// New amount for an entry; keeps its day. The stored values scale with the
-  /// amount, so this works for template entries and deleted foods too, and a
-  /// later change of the food does not alter old entries.
-  Future<void> updateLogAmount(int id, double grams) async {
-    final r = _db.select('SELECT * FROM logs WHERE id = ?', [id]);
-    if (r.isEmpty) throw ApiException(404, null);
-    final old = _log(r.first);
-    if (old.grams <= 0) throw ApiException(422, null);
-    final f = grams / old.grams;
+  static int _checkedMinute(int minute) {
+    if (minute < 0 || minute >= 1440) throw ApiException(422, null);
+    return minute;
+  }
+
+  static double _checkedAmount(double amount) {
+    if (!amount.isFinite || amount <= 0) throw ApiException(422, null);
+    return amount;
+  }
+
+  Future<List<LogEntry>> logs(DateTime? day) async => _db
+      .select('SELECT * FROM logs WHERE day = ? ORDER BY minute IS NULL, minute, id', [_date(day ?? _today)])
+      .map(_log)
+      .toList();
+
+  /// [day] null = today. The clock time never moves an entry to another day.
+  Future<void> addLog(int foodId, double grams, {DateTime? day, int? minute}) async {
+    final food = _food(foodId);
+    final m = _macros(food, _checkedAmount(grams));
+    _transaction(() {
+      _db.execute(
+        'INSERT INTO logs (day, minute, food_id, food_name, grams, kcal, protein, carbs, fat, fiber) '
+        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [
+          _date(day ?? _today),
+          _checkedMinute(minute ?? _localMinute()),
+          food.id,
+          food.name,
+          grams,
+          m['kcal'],
+          m['protein'],
+          m['carbs'],
+          m['fat'],
+          m['fiber'],
+        ],
+      );
+      _db.execute('UPDATE foods SET use_count = use_count + 1 WHERE id = ?', [food.id]);
+    });
+  }
+
+  ResultSet _loggedIngredients(int logId) =>
+      _db.select('SELECT * FROM logged_ingredients WHERE log_id = ? ORDER BY id', [logId]);
+
+  Future<List<LoggedIngredient>> loggedIngredients(int logId) async => [
+    for (final row in _loggedIngredients(logId))
+      LoggedIngredient(row['id'] as int, row['name'] as String, _dn(row['grams'])!),
+  ];
+
+  static const _nutrientColumns = ['kcal', 'protein', 'carbs', 'fat', 'fiber'];
+
+  void _sumLoggedIngredients(int logId) {
+    final rows = _loggedIngredients(logId);
+    double sum(double Function(Row) amount) => _round(rows.fold(0.0, (total, row) => total + amount(row)));
     _db.execute('UPDATE logs SET grams = ?, kcal = ?, protein = ?, carbs = ?, fat = ?, fiber = ? WHERE id = ?', [
-      grams,
-      for (final v in [old.kcal, old.protein, old.carbs, old.fat, old.fiber]) _round(v * f, 2),
-      id,
+      rows.fold<double>(0.0, (total, row) => total + _dn(row['grams'])!),
+      for (final column in _nutrientColumns) sum((row) => _round(_dn(row['${column}100'])! * _dn(row['grams'])! / 100)),
+      logId,
     ]);
+  }
+
+  Future<void> updateLogAmount(int id, double grams) => updateLog(id, grams: grams);
+
+  /// Edit the historical snapshot without consulting today's food or template.
+  Future<void> updateLog(int id, {int? minute, double? grams, Map<int, double>? ingredientGrams}) async {
+    _transaction(() {
+      final rows = _db.select('SELECT * FROM logs WHERE id = ?', [id]);
+      if (rows.isEmpty) throw ApiException(404, null);
+      final old = _log(rows.first);
+      if (minute != null) {
+        _db.execute('UPDATE logs SET minute = ? WHERE id = ?', [_checkedMinute(minute), id]);
+      }
+      if (grams == null && ingredientGrams == null) return;
+      if (grams != null) _checkedAmount(grams);
+
+      final ingredients = _loggedIngredients(id);
+      if (ingredients.isNotEmpty) {
+        final ids = {for (final row in ingredients) row['id'] as int};
+        if (ingredientGrams != null &&
+            (grams != null || ingredientGrams.length != ids.length || !ids.containsAll(ingredientGrams.keys))) {
+          throw ApiException(422, null);
+        }
+        final currentGrams = ingredients.fold(0.0, (sum, row) => sum + _dn(row['grams'])!);
+        for (final row in ingredients) {
+          final ingredientId = row['id'] as int;
+          final next = ingredientGrams == null
+              ? _dn(row['grams'])! * grams! / currentGrams
+              : ingredientGrams[ingredientId]!;
+          _db.execute('UPDATE logged_ingredients SET grams = ? WHERE id = ?', [_checkedAmount(next), ingredientId]);
+        }
+        _sumLoggedIngredients(id);
+      } else {
+        if (ingredientGrams != null || old.grams <= 0) throw ApiException(422, null);
+        final f = grams! / old.grams;
+        _db.execute('UPDATE logs SET grams = ?, kcal = ?, protein = ?, carbs = ?, fat = ?, fiber = ? WHERE id = ?', [
+          grams,
+          for (final v in [old.kcal, old.protein, old.carbs, old.fat, old.fiber]) _round(v * f, 2),
+          id,
+        ]);
+      }
+    });
   }
 
   Future<void> deleteLog(int id) async => _db.execute('DELETE FROM logs WHERE id = ?', [id]);
@@ -525,29 +603,37 @@ class Api {
     });
   }
 
-  /// One diary entry with the template's name and summed values; [day] null = today.
-  Future<void> applyTemplate(int id, {DateTime? day}) async {
-    final t = _db.select('SELECT name FROM templates WHERE id = ?', [id]);
-    if (t.isEmpty) throw ApiException(404, null);
-    final sum = {'kcal': 0.0, 'protein': 0.0, 'carbs': 0.0, 'fat': 0.0, 'fiber': 0.0};
-    var grams = 0.0;
-    final items = _db.select('SELECT food_id, grams FROM template_items WHERE template_id = ?', [id]);
+  /// One diary entry with a separate nutrition snapshot for each ingredient.
+  Future<void> applyTemplate(int id, {DateTime? day, int? minute}) async {
     _transaction(() {
-      for (final i in items) {
-        final g = _dn(i['grams'])!;
-        _macros(_food(i['food_id'] as int), g).forEach((k, v) => sum[k] = sum[k]! + v);
-        grams += g;
-        _db.execute('UPDATE foods SET use_count = use_count + 1 WHERE id = ?', [i['food_id']]);
-      }
+      final template = _db.select('SELECT name FROM templates WHERE id = ?', [id]);
+      if (template.isEmpty) throw ApiException(404, null);
+      final items = _db.select('SELECT food_id, grams FROM template_items WHERE template_id = ? ORDER BY id', [id]);
+      if (items.isEmpty) throw ApiException(422, null);
       _db.execute(
-        'INSERT INTO logs (day, food_id, food_name, grams, kcal, protein, carbs, fat, fiber) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?)',
-        [
-          _date(day ?? _today),
-          '📋 ${t.first['name']}',
-          _round(grams),
-          for (final k in ['kcal', 'protein', 'carbs', 'fat', 'fiber']) _round(sum[k]!),
-        ],
+        'INSERT INTO logs (day, minute, food_name, grams, kcal, protein, carbs, fat, fiber) VALUES (?, ?, ?, 0, 0, 0, 0, 0, 0)',
+        [_date(day ?? _today), _checkedMinute(minute ?? _localMinute()), '📋 ${template.first['name']}'],
       );
+      final logId = _db.lastInsertRowId;
+      for (final item in items) {
+        final food = _food(item['food_id'] as int);
+        _db.execute(
+          'INSERT INTO logged_ingredients (log_id, name, grams, kcal100, protein100, carbs100, fat100, fiber100) '
+          'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          [
+            logId,
+            food.name,
+            _checkedAmount(_dn(item['grams'])!),
+            food.kcal ?? 0,
+            food.protein ?? 0,
+            food.carbs ?? 0,
+            food.fat ?? 0,
+            food.fiber ?? 0,
+          ],
+        );
+        _db.execute('UPDATE foods SET use_count = use_count + 1 WHERE id = ?', [food.id]);
+      }
+      _sumLoggedIngredients(logId);
     });
   }
 
@@ -557,29 +643,35 @@ class Api {
 
   /// The last [days] days; null = all entries.
   Future<WeightHistory> weightHistory({int? days}) async {
+    final grouped = <DateTime, List<WeightEntry>>{};
     final entries = [
-      for (final r in _db.select('SELECT * FROM weights WHERE day >= ? ORDER BY day', [
+      for (final r in _db.select('SELECT * FROM weights WHERE day >= ? ORDER BY day, minute, id', [
         days == null ? '' : _date(addDays(_today, -days)),
       ]))
-        WeightEntry(r['id'] as int, _dn(r['kg'])!, _day(r['day'] as String)),
+        WeightEntry(r['id'] as int, _dn(r['kg'])!, _day(r['day'] as String), r['minute'] as int?),
     ];
-    double? trend;
+    for (final entry in entries) {
+      grouped.putIfAbsent(entry.date, () => []).add(entry);
+    }
+    final daily = [
+      for (final MapEntry(key: day, value: readings) in grouped.entries)
+        DailyWeight(day, readings.fold(0.0, (sum, reading) => sum + reading.kg) / readings.length, readings),
+    ];
     final weekAgo = addDays(_today, -7);
-    final recent = entries.where((e) => !e.date.isBefore(weekAgo)).toList();
-    final older = entries.where((e) => e.date.isBefore(weekAgo)).toList();
-    if (recent.isNotEmpty && older.isNotEmpty) trend = _round(recent.last.kg - older.last.kg);
+    final previous = daily.reversed.where((d) => d.date.isBefore(weekAgo)).firstOrNull;
+    final latest = entries.lastOrNull?.kg;
     return WeightHistory(
       entries: entries,
-      latest: entries.isEmpty ? null : entries.last.kg,
-      start: entries.isEmpty ? null : entries.first.kg,
-      trend: trend,
+      days: daily,
+      latest: latest,
+      start: daily.firstOrNull?.kg,
+      trend: previous == null || daily.last.date.isBefore(weekAgo) ? null : _round(daily.last.kg - previous.kg),
     );
   }
 
-  /// One value per day: a second entry today replaces the first.
-  Future<void> logWeight(double kg) async => _db.execute(
-    'INSERT INTO weights (day, kg) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET kg = excluded.kg',
-    [_date(_today), kg],
+  Future<void> logWeight(double kg, {int? minute}) async => _db.execute(
+    'INSERT INTO weights (day, kg, minute) VALUES (?, ?, ?)',
+    [_date(_today), _checkedAmount(kg), _checkedMinute(minute ?? _localMinute())],
   );
 
   Future<void> deleteWeight(int id) async => _db.execute('DELETE FROM weights WHERE id = ?', [id]);
@@ -613,7 +705,11 @@ class Api {
 
   static String _de(String day) => '${day.substring(8)}.${day.substring(5, 7)}.${day.substring(0, 4)}';
 
-  /// Goals, diary and weights as CSV (same layout as the web app's export).
+  static String? _csvTime(int? minute) => minute == null
+      ? null
+      : '${(minute ~/ 60).toString().padLeft(2, '0')}:${(minute % 60).toString().padLeft(2, '0')}';
+
+  /// Goals, diary and weights as CSV, with a time column for diary and weights.
   Future<Uint8List> exportCsv() async {
     final u = await me();
     final lines = <List<Object?>>[
@@ -631,8 +727,9 @@ class Api {
         'Kohlenhydrate (g)',
         'Fett (g)',
         'Ballaststoffe (g)',
+        'Uhrzeit',
       ],
-      for (final r in _db.select('SELECT * FROM logs ORDER BY day DESC, id'))
+      for (final r in _db.select('SELECT * FROM logs ORDER BY day DESC, minute IS NULL, minute, id'))
         [
           _de(r['day'] as String),
           r['food_name'],
@@ -642,16 +739,18 @@ class Api {
           r['carbs'],
           r['fat'],
           r['fiber'],
+          _csvTime(r['minute'] as int?),
         ],
       [],
       ['=== GEWICHTSVERLAUF ==='],
-      ['Datum', 'Gewicht (kg)'],
-      for (final r in _db.select('SELECT * FROM weights ORDER BY day DESC')) [_de(r['day'] as String), r['kg']],
+      ['Datum', 'Gewicht (kg)', 'Uhrzeit'],
+      for (final r in _db.select('SELECT * FROM weights ORDER BY day DESC, minute DESC, id DESC'))
+        [_de(r['day'] as String), r['kg'], _csvTime(r['minute'] as int?)],
     ];
     return utf8.encode(lines.map((l) => l.map(_csv).join(',')).join('\r\n'));
   }
 
-  static const _tables = ['settings', 'foods', 'logs', 'templates', 'template_items', 'weights'];
+  static const _tables = ['settings', 'foods', 'logs', 'templates', 'template_items', 'weights', 'logged_ingredients'];
 
   /// Whole database as JSON (without the profile picture).
   Future<Uint8List> exportBackup() async {

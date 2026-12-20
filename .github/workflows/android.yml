@@ -75,4 +75,4 @@ jobs:
           gh release create "$GITHUB_REF_NAME" dist/*.apk dist/SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "MacroBandit $GITHUB_REF_NAME (fork preview)" --prerelease \
-            --notes "Debug-signed fork APK with two-way calorie and macro goals, calorie-share summaries, and daily backups. It requires a clean install when the installed APK uses a different signing key."
+            --generate-notes --notes "Debug-signed fork APK. Export a backup before reinstalling if your existing installation uses a different signing key."

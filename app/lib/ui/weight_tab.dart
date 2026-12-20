@@ -23,6 +23,7 @@ class _WeightTabState extends State<WeightTab> {
   var _range = 90;
   final _weight = TextEditingController();
   var _busy = false;
+  int? _minute;
 
   @override
   void initState() {
@@ -37,6 +38,7 @@ class _WeightTabState extends State<WeightTab> {
   }
 
   Future<void> _load() async {
+    if (!mounted) return;
     setState(() => _error = null);
     try {
       final h = await context.api.weightHistory(days: _range == 0 ? null : _range);
@@ -49,11 +51,16 @@ class _WeightTabState extends State<WeightTab> {
   }
 
   Future<void> _save() async {
+    if (_busy) return;
     final kg = parseNum(_weight.text);
-    if (kg == null || kg <= 0) return;
+    if (kg == null || !kg.isFinite || kg <= 0) {
+      showMsg(context, context.t.invalidNumber, error: true);
+      return;
+    }
     setState(() => _busy = true);
     try {
-      await context.api.logWeight(kg);
+      await context.api.logWeight(kg, minute: _minute);
+      _minute = null;
       if (mounted) showMsg(context, context.t.weightSaved);
       await _load();
     } on Object catch (e) {
@@ -64,7 +71,8 @@ class _WeightTabState extends State<WeightTab> {
   }
 
   Future<void> _delete(WeightEntry e) async {
-    final date = DateFormat.yMd(Localizations.localeOf(context).toLanguageTag()).format(e.date);
+    final day = DateFormat.yMd(Localizations.localeOf(context).toLanguageTag()).format(e.date);
+    final date = e.minute == null ? day : '$day · ${formatClockMinute(context, e.minute!)}';
     if (!await confirm(context, context.t.weightDeleteConfirm(date)) || !mounted) return;
     try {
       await context.api.deleteWeight(e.id);
@@ -119,6 +127,10 @@ class _WeightTabState extends State<WeightTab> {
                               ),
                             ],
                           ),
+                          ClockTimeField(
+                            minute: _minute ?? currentClockMinute(),
+                            onChanged: _busy ? null : (minute) => setState(() => _minute = minute),
+                          ),
                           if (h != null && h.entries.isNotEmpty) ...[
                             const SizedBox(height: 16),
                             IntrinsicHeight(
@@ -166,7 +178,7 @@ class _WeightTabState extends State<WeightTab> {
                               ),
                             ),
                             const SizedBox(height: 12),
-                            if (h.entries.length < 2)
+                            if (h.days.length < 2)
                               SizedBox(
                                 height: 100,
                                 child: Center(
@@ -179,13 +191,13 @@ class _WeightTabState extends State<WeightTab> {
                                 width: double.infinity,
                                 child: Semantics(
                                   label:
-                                      '${t.weightChartTitle}: ${t.weightStart} ${fmtNum(context, h.start!)} kg, ${t.weightCurrent} ${fmtNum(context, h.latest!)} kg',
+                                      '${t.weightChartTitle}: ${fmtNum(context, h.days.first.kg)} kg → ${fmtNum(context, h.days.last.kg)} kg',
                                   excludeSemantics: true,
                                   child: CustomPaint(
                                     painter: _WeightChart(
-                                      h.entries,
+                                      h.days,
                                       // with the year once the range spans more than one
-                                      h.entries.first.date.year == h.entries.last.date.year
+                                      h.days.first.date.year == h.days.last.date.year
                                           ? DateFormat.Md(locale)
                                           : DateFormat.yMd(locale),
                                       (v) => fmtNum(context, v),
@@ -207,26 +219,30 @@ class _WeightTabState extends State<WeightTab> {
                         clipBehavior: Clip.antiAlias,
                         child: Column(
                           children: [
-                            for (final (i, e) in h.entries.reversed.indexed) ...[
+                            for (final (i, day) in h.days.reversed.indexed) ...[
                               if (i > 0) const Divider(),
                               ListTile(
-                                dense: true,
-                                title: Text(DateFormat.yMMMEd(locale).format(e.date)),
-                                trailing: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      '${fmtNum(context, e.kg)} kg',
-                                      style: context.tt.titleSmall!.copyWith(fontWeight: FontWeight.w700),
-                                    ),
-                                    IconButton(
-                                      tooltip: t.delete,
-                                      onPressed: () => _delete(e),
-                                      icon: const Icon(Icons.close, size: 20),
-                                    ),
-                                  ],
-                                ),
+                                title: Text(DateFormat.yMMMEd(locale).format(day.date)),
+                                subtitle: Text(t.dailyWeightAverage(fmtNum(context, day.kg, 2))),
                               ),
+                              for (final e in day.entries.reversed)
+                                ListTile(
+                                  dense: true,
+                                  title: Text(
+                                    e.minute == null ? t.timeNotRecorded : formatClockMinute(context, e.minute!),
+                                  ),
+                                  trailing: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text('${fmtNum(context, e.kg, 2)} kg', style: context.tt.titleSmall),
+                                      IconButton(
+                                        tooltip: t.delete,
+                                        onPressed: () => _delete(e),
+                                        icon: const Icon(Icons.close, size: 20),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                             ],
                           ],
                         ),
@@ -285,7 +301,7 @@ class _WeightTabState extends State<WeightTab> {
 class _WeightChart extends CustomPainter {
   _WeightChart(this.entries, this.dateFmt, this.kgFmt, this.c);
 
-  final List<WeightEntry> entries;
+  final List<DailyWeight> entries;
   final DateFormat dateFmt;
   final String Function(double) kgFmt;
   final Palette c;
