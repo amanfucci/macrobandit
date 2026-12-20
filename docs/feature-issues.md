@@ -2,7 +2,7 @@
 
 ## Kcal ↔ Macros in Goal
 
-Extend the Profile/Goals flow with two conversion modes. Keep the existing manual editor available for goals whose calorie and macro targets were set independently.
+Extend the Goals sheet with two conversion modes. Keep the existing manual editor available for goals whose calorie and macro targets were set independently.
 
 - Accept protein, available carbs, fat and fibre in grams. Show estimated kcal and each macro's calorie share.
 - Accept kcal and percentages for the same four macros. Derive and preview the grams before saving.
@@ -18,5 +18,5 @@ Extend the Profile/Goals flow with two conversion modes. Keep the existing manua
 ## Automatic Daily Backup
 
 - Add folder selection and an opt-in switch under Profile. Use Android's folder picker and retain access to the selected folder across restarts. Store the folder grant and scheduling state on the device.
-- Use Android's background scheduler and the existing restorable JSON export. Write at most one successful automatic backup per local date for the selected folder. Never replace existing manual backups. Report the last successful date and advise re-selecting a folder if access is lost.
+- Use Android's background scheduler and the existing restorable JSON export. Skip automatic backups when a successful run has already been recorded on the same local date for the selected folder. Never replace existing manual backups. Report the last successful date and advise re-selecting a folder if access is lost.
 - Cancel scheduling when disabled. Saved files remain in the selected folder when disabled or when switching folders. Clean up incomplete files after a failed write where the provider allows it. Android may defer background work. Choosing a synced folder can copy data through that folder's provider.

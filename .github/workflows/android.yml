@@ -4,7 +4,6 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [codex/macro-goals-and-daily-backups]
     tags: ['v*']
   workflow_dispatch:
 
@@ -40,6 +39,9 @@ jobs:
           flutter test
       - name: Build debug APK
         run: |
+          export GRADLE_USER_HOME="$RUNNER_TEMP/macrobandit-gradle"
+          mkdir -p "$GRADLE_USER_HOME/init.d"
+          cp tool/ci-maven.init.gradle "$GRADLE_USER_HOME/init.d/maven.gradle"
           flutter build apk --debug
           version="$(sed -n 's/^version: \([^+]*\).*/\1/p' pubspec.yaml)"
           if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then

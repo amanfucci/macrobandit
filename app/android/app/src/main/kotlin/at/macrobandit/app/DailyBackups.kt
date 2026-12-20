@@ -70,6 +70,8 @@ internal class DailyBackups(private val context: Context) {
                 if (releaseFlags != 0) runCatching { resolver.releasePersistableUriPermission(old, releaseFlags) }
             }
             if (wasEnabled) setEnabled(true)
+        } else {
+            preferences.edit().putString("name", label).remove("error").apply()
         }
     }
 
