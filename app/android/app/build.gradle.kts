@@ -74,6 +74,10 @@ android.applicationVariants.configureEach {
     }
 }
 
+dependencies {
+    implementation("androidx.work:work-runtime-ktx:2.11.0")
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17

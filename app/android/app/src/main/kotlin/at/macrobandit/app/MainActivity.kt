@@ -20,27 +20,49 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "at.macrobandit.app/files")
             .setMethodCallHandler { call, result ->
-                if (call.method != "saveFile" && call.method != "openFile") {
-                    return@setMethodCallHandler result.notImplemented()
-                }
-                if (pendingResult != null) return@setMethodCallHandler result.error("busy", null, null)
-                pendingResult = result
-                if (call.method == "saveFile") {
-                    pendingBytes = call.argument<ByteArray>("bytes")
-                    pendingRequest = SAVE_REQUEST
-                    val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                        addCategory(Intent.CATEGORY_OPENABLE)
-                        type = call.argument<String>("mime")
-                        putExtra(Intent.EXTRA_TITLE, call.argument<String>("name"))
+                val backups = DailyBackups(applicationContext)
+                try {
+                    when (call.method) {
+                        "backupStatus" -> result.success(backups.status())
+                        "setDailyBackup" -> {
+                            backups.setEnabled(call.argument<Boolean>("enabled") == true)
+                            result.success(backups.status())
+                        }
+                        "saveFile", "openFile", "chooseBackupFolder" -> {
+                            if (pendingResult != null) {
+                                return@setMethodCallHandler result.error("busy", null, null)
+                            }
+                            val (request, intent) = when (call.method) {
+                                "saveFile" -> SAVE_REQUEST to Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                                    addCategory(Intent.CATEGORY_OPENABLE)
+                                    type = call.argument<String>("mime")
+                                    putExtra(Intent.EXTRA_TITLE, call.argument<String>("name"))
+                                }
+                                "openFile" -> OPEN_REQUEST to Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                                    addCategory(Intent.CATEGORY_OPENABLE)
+                                    type = "*/*"
+                                }
+                                else -> FOLDER_REQUEST to Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                                        Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                                        Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or
+                                        Intent.FLAG_GRANT_PREFIX_URI_PERMISSION)
+                                }
+                            }
+                            pendingResult = result
+                            pendingBytes = call.argument<ByteArray>("bytes")
+                            pendingRequest = request
+                            startActivityForResult(intent, request)
+                        }
+                        else -> result.notImplemented()
                     }
-                    startActivityForResult(intent, SAVE_REQUEST)
-                } else {
-                    pendingRequest = OPEN_REQUEST
-                    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                        addCategory(Intent.CATEGORY_OPENABLE)
-                        type = "*/*"
+                } catch (_: Exception) {
+                    if (pendingResult == result) {
+                        pendingResult = null
+                        pendingBytes = null
+                        pendingRequest = 0
                     }
-                    startActivityForResult(intent, OPEN_REQUEST)
+                    result.error("file_operation", null, null)
                 }
             }
     }
@@ -55,6 +77,16 @@ class MainActivity : FlutterActivity() {
         pendingBytes = null
         pendingRequest = 0
         val uri = data?.data
+        if (requestCode == FOLDER_REQUEST) {
+            if (resultCode != Activity.RESULT_OK || uri == null) return result.success(null)
+            return try {
+                val backups = DailyBackups(applicationContext)
+                backups.setFolder(uri, data.flags)
+                result.success(backups.status())
+            } catch (_: Exception) {
+                result.error("folder_permission", null, null)
+            }
+        }
         if (requestCode == OPEN_REQUEST) {
             if (resultCode != Activity.RESULT_OK || uri == null) return result.success(null)
             return try {
@@ -75,5 +107,6 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val SAVE_REQUEST = 4711
         private const val OPEN_REQUEST = 4712
+        private const val FOLDER_REQUEST = 4713
     }
 }

@@ -26,6 +26,13 @@ String fmtNum(BuildContext context, num v, [int digits = 1]) {
   return f.format(v);
 }
 
+String fmtEnergyShare(BuildContext context, double? share) => share == null
+    ? '—'
+    : NumberFormat.decimalPercentPattern(
+        locale: Localizations.localeOf(context).toLanguageTag(),
+        decimalDigits: 1,
+      ).format(share);
+
 /// Parses "3,5" and "3.5"; null when empty or not a number.
 double? parseNum(String s) => double.tryParse(s.trim().replaceAll(',', '.'));
 

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../core/days.dart';
 import '../core/nutrition.dart';
+import '../core/macro_energy.dart';
 import '../data/api.dart';
 import '../data/models.dart';
 import '../data/session.dart';
@@ -450,8 +451,9 @@ class _MacroGrid extends StatelessWidget {
       (t.macroFat, totals.fat, goals.fat, c.fat),
       (t.macroFiber, totals.fiber, goals.fiber, c.fiber),
     ];
-    Widget tile((String, double, int, Color) m) {
-      final (label, value, goal, color) = m;
+    Widget tile(int i) {
+      final (label, value, goal, color) = items[i];
+      final share = Macro.values[i].share(value, totals.kcal);
       return Card(
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -475,7 +477,10 @@ class _MacroGrid extends StatelessWidget {
                 TextSpan(
                   text: '${value.round()} ',
                   style: context.tt.titleLarge!.copyWith(fontWeight: FontWeight.w700),
-                  children: [TextSpan(text: '/ $goal g', style: context.tt.bodySmall)],
+                  children: [
+                    TextSpan(text: '/ $goal g', style: context.tt.bodySmall),
+                    TextSpan(text: ' · ${fmtEnergyShare(context, share)}', style: context.tt.bodySmall),
+                  ],
                 ),
               ),
               const SizedBox(height: 10),
@@ -491,9 +496,9 @@ class _MacroGrid extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(child: tile(items[a])),
+          Expanded(child: tile(a)),
           const SizedBox(width: 10),
-          Expanded(child: tile(items[a + 1])),
+          Expanded(child: tile(a + 1)),
         ],
       ),
     );
